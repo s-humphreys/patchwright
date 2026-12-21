@@ -1,6 +1,6 @@
 import { KIND_BADGES, MANAGED_BADGES, SIGNAL_BADGES, badge } from './badges.js';
 import { S } from './state.js';
-import { UNKNOWN, esc } from './util.js';
+import { UNKNOWN, esc, policyReason } from './util.js';
 
 export function fixPath(f) {
   const u = f.upgrade;
@@ -358,7 +358,7 @@ export function ruleName(f) {
   const reason = (f.reasons || [])[0] || "";
   const quoted = reason.match(/"([^"]+)"/);
   if (quoted) return quoted[1];
-  if (reason) return reason.replace(/^matched actionable rule\b/, "matched policy rule");
+  if (reason) return policyReason(reason);
   return f.suppressed ? "suppressed" : "no rule matched";
 }
 
