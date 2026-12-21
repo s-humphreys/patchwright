@@ -64,7 +64,9 @@ test('each breakdown signal drills into a no-fix-only estate', async ({ page }) 
   }
 });
 
-test('a breakdown count opens the same number of queue rows for a multi-tag service', async ({ page }) => {
+// The breakdown counts findings; the grouped queue shows one row per work item, so
+// two tags of one service are one row. The count line is what carries the number.
+test('a breakdown count matches the findings the queue covers for a multi-tag service', async ({ page }) => {
   const first = finding('stuck', { kind: 'base', name: 'python', resolved: true, available: false }, {
     priority: 'urgent', actionable: true, reasons: ['matched actionable rule "urgent"'],
   });
@@ -77,6 +79,9 @@ test('a breakdown count opens the same number of queue rows for a multi-tag serv
   await page.goto('/');
   await page.locator('#breakdown a[data-drill-urgency="urgent"]').click();
   await expect(page.locator('#onlyFixable')).not.toBeChecked();
+  await expect(page.locator('#findings tbody tr')).toHaveCount(1);
+  await expect(page.locator('#queueCount')).toContainText('covering 2 findings');
+  await page.locator('#groupRows').uncheck();
   await expect(page.locator('#findings tbody tr')).toHaveCount(2);
 });
 
