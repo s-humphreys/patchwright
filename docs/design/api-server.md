@@ -46,7 +46,7 @@ so clients know how fresh the data is.
 
 | Method & path | Purpose |
 |---|---|
-| `GET /api/v1/findings` | Findings, filterable: `owner_class`, `team`, `priority`, `actionable`, `live`, `upgradable`, `known_exploited`, `suppressed`. |
+| `GET /api/v1/findings` | Findings, filterable: `owner_class`, `team`, `priority`, `live`, `upgradable`, `known_exploited`, `suppressed`. |
 | `GET /api/v1/findings/{image}` | One image (path-escaped ref): verdict, reasons, workloads, CVEs, upgrade. |
 | `GET /api/v1/owners` | Per owner class/team: counts of total / actionable / fixable / upgradable — a triage leaderboard. |
 | `GET /api/v1/summary` | Totals + the noise-reduction headline + the freshness block. |
@@ -99,7 +99,7 @@ guess at sequencing.
 
 | Piece | State |
 |---|---|
-| `GET /api/v1/findings` + filters | done (`owner_class`, `team`, `priority`, `actionable`, `live`, `upgradable`, `known_exploited`, `suppressed`) |
+| `GET /api/v1/findings` + filters | done (`owner_class`, `team`, `priority`, `live`, `upgradable`, `known_exploited`, `suppressed`) |
 | `GET /api/v1/finding?image=` | done |
 | `GET /api/v1/owners` | done |
 | `GET /api/v1/summary` | done |

@@ -136,7 +136,7 @@ export function dataGaps(s) {
       headline: `findings never assessed by the scan provider (${Math.round((1 - share) * 100)}% covered)`,
       detail: `Their severity counts are absent data rather than zero, so they cannot match a
         count-based rule.${s.actionable_unassessed
-          ? ` ${s.actionable_unassessed} of the ${s.actionable} actionable findings are on images the
+          ? ` ${s.actionable_unassessed} of the ${s.actionable} findings policy marked for action are on images the
              provider never assessed, found by a vulnerability scanner alone.` : ""}${recovered}
         ${reasonList(s.unassessed_reasons)}`,
     });
@@ -249,7 +249,7 @@ export function dataGaps(s) {
 const CLUSTER_GAPS = {
   live: "liveness there is unknown, so an image seen only there is left unreconciled and is not judged not running",
   "namespace-labels": "its namespace labels are missing, so ownership there falls back to rules that do not use labels",
-  "deploy-context": "how images there are deployed is unknown, so whether their tag bumps are directly actionable is unknown too",
+  "deploy-context": "how images there are deployed is unknown, so whether their tags can be bumped directly is unknown too",
   "cluster-upgrades": "chart upgrades there were not looked for, so an absent chart upgrade there means nobody looked",
 };
 

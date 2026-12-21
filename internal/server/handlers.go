@@ -373,7 +373,6 @@ func filterViews(views []sink.FindingView, r *http.Request) []sink.FindingView {
 	team := q.Get("team")
 	repository := q.Get("repository")
 	priority := q.Get("priority")
-	actionable, hasActionable := boolParam(q.Get("actionable"))
 	live, hasLive := boolParam(q.Get("live"))
 	upgradable, hasUpgradable := boolParam(q.Get("upgradable"))
 	knownExploited, hasKEV := boolParam(q.Get("known_exploited"))
@@ -402,9 +401,6 @@ func filterViews(views []sink.FindingView, r *http.Request) []sink.FindingView {
 			continue
 		}
 		if priority != "" && v.Priority != priority {
-			continue
-		}
-		if hasActionable && v.Actionable != actionable {
 			continue
 		}
 		if hasKEV && v.KnownExploited != knownExploited {

@@ -3,7 +3,7 @@ import { baseDiffSection } from './basediff.js';
 import { epssPercent, fixPath, maxRisk, priorityText, ticketsFor, upgradeCell, upgradeStrategyWhy, vulnFixCell } from './cells.js';
 import { cveGroup } from './cves.js';
 import { S } from './state.js';
-import { $, esc } from './util.js';
+import { $, esc, policyReason } from './util.js';
 import { awaitVulns, detailFailed, ensureDetail } from './vulns.js';
 
 // The detail panel: everything about one finding, on demand.
@@ -154,7 +154,7 @@ function sections(f) {
   const verdict = [
     row("Verdict", `${priorityText(f)}${f.suppressed ? " (suppressed)" : ""}`),
     row("Because", (f.reasons || []).length
-      ? (f.reasons || []).map((r) => `<code>${esc(r)}</code>`).join(" ")
+      ? (f.reasons || []).map((r) => `<code>${esc(policyReason(r))}</code>`).join(" ")
       : unknown("no rule recorded", "No policy rule recorded a reason for this verdict.")),
     row("Signals", (f.signals || []).length
       ? (f.signals || []).map((s) => badge(SIGNAL_BADGES[s], s)).join(" ")

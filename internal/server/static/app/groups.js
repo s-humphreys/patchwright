@@ -1,7 +1,7 @@
 import { SIGNAL_BADGES, badge } from './badges.js';
 import { PRI_RANK, actionCell, actionSort, fixCell, fixClass, fixPath, priorityText, upgradeTitle } from './cells.js';
 import { FIX_RANK } from './cells.js';
-import { UNKNOWN, esc } from './util.js';
+import { UNKNOWN, esc, policyReason } from './util.js';
 
 // Grouping: one row per piece of work, not per finding.
 //
@@ -132,7 +132,7 @@ function urgencyGroupCell(g) {
 function ruleOf(g) {
   const reason = (g.lead.reasons || [])[0] || "";
   const quoted = reason.match(/"([^"]+)"/);
-  return quoted ? quoted[1] : reason || "no rule matched";
+  return quoted ? quoted[1] : policyReason(reason) || "no rule matched";
 }
 
 function severityGroupCell(g) {

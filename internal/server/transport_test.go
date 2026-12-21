@@ -481,7 +481,7 @@ func TestTheCacheIsComputedOnceAndReused(t *testing.T) {
 // kind of bug to notice on a dashboard.
 func TestAFilteredRequestIsNeverServedFromTheCache(t *testing.T) {
 	for _, query := range []string{
-		"?team=payments", "?suppressed=true", "?actionable=true", "?priority=urgent",
+		"?team=payments", "?suppressed=true", "?priority=urgent",
 		// A parameter this code has never heard of. Unknown must mean "compute it",
 		// so that adding a filter later cannot silently serve the wrong population.
 		"?some_future_filter=x",

@@ -358,7 +358,7 @@ export function ruleName(f) {
   const reason = (f.reasons || [])[0] || "";
   const quoted = reason.match(/"([^"]+)"/);
   if (quoted) return quoted[1];
-  if (reason) return reason;
+  if (reason) return reason.replace(/^matched actionable rule\b/, "matched policy rule");
   return f.suppressed ? "suppressed" : "no rule matched";
 }
 

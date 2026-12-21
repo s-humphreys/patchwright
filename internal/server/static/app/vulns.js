@@ -180,9 +180,7 @@ async function fetchVulns(stamp) {
 // than imported from queue.js, which already imports this module.
 function queueQuery() {
   const params = new URLSearchParams();
-  const actionable = /** @type {any} */ (document.querySelector("#onlyActionable"));
   const suppressed = /** @type {any} */ (document.querySelector("#showSuppressed"));
-  if (actionable?.checked) params.set("actionable", "true");
   if (suppressed?.checked) params.set("suppressed", "true");
   const q = params.toString();
   return q ? "?" + q : "";

@@ -567,7 +567,7 @@ func teamReport(a Assessment, team string) (TeamReport, []string, bool) {
 	}
 	var owned []sink.FindingView
 	for _, f := range a.active() {
-		if f.Actionable && strings.EqualFold(f.Owner.Team, team) {
+		if strings.EqualFold(f.Owner.Team, team) {
 			owned = append(owned, f)
 		}
 	}

@@ -46,7 +46,7 @@ export const SIGNAL_BADGES = {
   "fallback-scan": { glyph: "\u2447", label: "fallback", cls: "badge-fallback",
                   help: "The scan provider never assessed this image, so a fallback scanner supplied these counts instead. Real numbers, but from a different vendor feed than every row without this badge - comparing them across rows compares two scanners." },
   suppressed:   { glyph: "\u2298", label: "suppressed", cls: "badge-other",
-                  help: "A suppress rule matched, so this is out of the actionable queue." },
+                  help: "A suppress rule matched, so this is excluded from the default queue." },
   "end-of-life": { glyph: "\u2620", label: "eol", cls: "badge-eol",
                   help: "The line this image is built on is no longer maintained, so no future fix will reach this tag. Today's CVE count is the lowest it will ever be, and the only remedy is moving off the line." },
 };

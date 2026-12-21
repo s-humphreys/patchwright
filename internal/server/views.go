@@ -151,9 +151,8 @@ type ownerStats struct {
 	Team       string `json:"team"`
 	Total      int    `json:"total"`
 	Actionable int    `json:"actionable"`
-	// Fixable counts ACTIONABLE findings with a fix-available critical. Scoped to
-	// actionable deliberately: it is reported as a share of Actionable, and any
-	// counter meant to be divided by another has to be drawn from the same set.
+	// Fixable counts findings with a fix-available critical, over the same
+	// non-suppressed population as Total.
 	Fixable int `json:"fixable"`
 	// Upgradable counts findings with an actionable upgrade, over ALL findings in the
 	// row rather than only the actionable ones - "actionable" here describes the
@@ -166,7 +165,7 @@ type ownerStats struct {
 	// this is reported alongside.
 	Unassessed int `json:"unassessed"`
 
-	// Direct and Managed split the actionable findings by where the fix is applied:
+	// Direct and Managed split findings by where the fix is applied:
 	// Direct can be bumped on the image, Managed needs a chart or operator change.
 	// The split matters more than the total, because it is the difference between
 	// work a team can do alone and work that crosses a boundary.
@@ -185,7 +184,7 @@ type ownerStats struct {
 	CVEs     model.Counts `json:"cves"`
 	CVEsFrom int          `json:"cves_from"`
 
-	// Ticketed counts actionable findings with an open ticket covering the image, so
+	// Ticketed counts findings with an open ticket covering the image, so
 	// "is this being tracked?" is answerable per team rather than by reading Jira.
 	// Always 0 when Jira is not configured, which is why the API reports whether it
 	// is: see the tickets field on findings.
@@ -401,13 +400,8 @@ func buildOwnerStats(findings []model.Finding, tickets map[string][]ticketRef) [
 		if f.Actionable {
 			st.Actionable++
 		}
-		// Actionable only, because the breakdown divides this by Actionable and
-		// reports it as "of the work in this row, how much has a fix". Counting it
-		// over every finding made the numerator and denominator different
-		// populations, and a row with enough non-actionable-but-fixable findings
-		// reported 104%. A percentage over 100 is never a rounding artefact: it means
-		// two numbers were drawn from different sets.
-		if f.Actionable && fixableCriticals(f) > 0 {
+		// These shares use Total, so the counters must use the same population.
+		if fixableCriticals(f) > 0 {
 			st.Fixable++
 		}
 		if hasActionableUpgrade(f) {
@@ -434,16 +428,14 @@ func buildOwnerStats(findings []model.Finding, tickets map[string][]ticketRef) [
 				st.CVEs[sev] += n
 			}
 		}
-		if f.Actionable {
-			switch fixPath(f) {
-			case "direct":
-				st.Direct++
-			case "managed":
-				st.Managed++
-			}
-			if len(tickets[f.Image.Repository]) > 0 {
-				st.Ticketed++
-			}
+		switch fixPath(f) {
+		case "direct":
+			st.Direct++
+		case "managed":
+			st.Managed++
+		}
+		if len(tickets[f.Image.Repository]) > 0 {
+			st.Ticketed++
 		}
 	}
 	out := make([]ownerStats, 0, len(order))

@@ -1,8 +1,8 @@
 import { signalsSort } from './badges.js';
-import { select } from './filters.js';
+import { FACETS, filterState, populate, select } from './filters.js';
 import { FIX_RANK, PRI_RANK, SEVERITIES, actionCell, actionSort, cveColumns, fixCell, fixClass, fixPath, priorityClass, severityCell, sortState, sourceCell, upgradeTitle, urgencyCell } from './cells.js';
 import { S } from './state.js';
-import { $, UNKNOWN, countPct, esc, pct } from './util.js';
+import { $, UNKNOWN, countPct, esc, pct, policyReason } from './util.js';
 
 // The queue answers four questions at a glance: how urgent, what is it and whose,
 // is there a fix, and is anything already happening. Five columns, and everything
@@ -19,8 +19,8 @@ export const FINDING_COLUMNS = [
     sort: (f) => (f.suppressed ? 0 : (PRI_RANK[f.priority] ?? 0) * 100 + signalsSort(f) / 100),
     help: "The policy verdict, with what drives it: a KEV-listed finding is a different proposition from a quiet critical. Sorting ranks the verdict first, then the weight of those signals.",
     title: (f) => (f.suppressed
-      ? "Suppressed by policy: " + ((f.reasons || [])[0] || "no reason recorded")
-      : (f.reasons || [])[0] || "") },
+      ? "Suppressed by policy: " + policyReason((f.reasons || [])[0] || "no reason recorded")
+      : policyReason((f.reasons || [])[0])) },
   { label: "Severity", num: true, get: (f) => severityCell(f),
     sort: (f) => (f.provider_assessed
       ? (f.counts?.critical ?? 0) * 1000 + (f.counts?.high ?? 0) : UNKNOWN),
@@ -186,13 +186,8 @@ export const BREAKDOWN_COLUMNS = [
   { label: "Class / team", get: (r) => breakdownLabel(r), cls: (r) => (r.team ? "indent" : ""),
     help: "Owner class, with its teams beneath. Classes with more than one team expand. Percentages are of that row's own findings, except Findings and KEV, which are shares of the whole estate and say so." },
   { label: "Findings", num: true,
-    // The actionable count rides along rather than having a column of its own. It is
-    // near-identical to the findings count on most rows, which is why it read as
-    // filler - but it is the denominator of four columns to the right, and a share
-    // whose denominator is not on screen is the thing that produced "104%".
-    get: (r) => `${r.total} ${pct(r.total, r.estate)}` +
-      `<div class="sub">${r.actionable} actionable</div>`,
-    help: "Findings owned, and the share of the whole estate they represent. The second line is how many policy marked for action, which is the denominator for Direct, Managed, Fixable and Ticketed." },
+    get: (r) => `${r.total} ${pct(r.total, r.estate)}`,
+    help: "Findings owned, and the share of the whole estate they represent. The total is the denominator for Direct, Managed, Fixable and Ticketed." },
   { label: "Assessed", num: true, get: (r) => countPct(r.total - r.unassessed, r.total),
     help: "Findings the scan provider actually assessed. A low share means the rest of this row's numbers describe a small sample." },
   { severitySlot: true },
@@ -220,19 +215,19 @@ export const BREAKDOWN_COLUMNS = [
     help: "Findings carrying a CVE in CISA's Known Exploited Vulnerabilities catalogue: confirmed exploitation, not a prediction. The percentage is of every KEV finding in the estate, not of this row, so it answers who carries the exploited work. Click for the list." },
   { label: "EOL", num: true, get: (r) => drilldown(r, r.eol, { signal: "end-of-life" }),
     help: "Findings whose base image line is no longer maintained, so no future fix reaches them. The only count here that does not fall when somebody rebuilds. Click for the list." },
-  { label: "Direct", num: true, get: (r) => countPct(r.direct, r.actionable),
-    help: "Actionable findings this team can fix by bumping the image itself." },
-  { label: "Managed", num: true, get: (r) => countPct(r.managed, r.actionable),
-    help: "Actionable findings whose version is owned by a chart or operator, so the fix crosses a boundary." },
-  { label: "Fixable", num: true, get: (r) => countPct(r.fixable, r.actionable),
-    help: "Actionable findings with at least one critical CVE that has a fix available." },
+  { label: "Direct", num: true, get: (r) => countPct(r.direct, r.total),
+    help: "Findings this team can fix by bumping the image itself." },
+  { label: "Managed", num: true, get: (r) => countPct(r.managed, r.total),
+    help: "Findings whose version is owned by a chart or operator, so the fix crosses a boundary." },
+  { label: "Fixable", num: true, get: (r) => countPct(r.fixable, r.total),
+    help: "Findings with at least one critical CVE that has a fix available." },
   // "?" rather than "0%" when Jira is not configured: an unknown is not an absence,
   // and a column reading "0% ticketed" would say the work is untracked when the
   // truth is that nobody asked Jira.
   { label: "Ticketed", num: true,
-    get: (r) => (S.ticketsByRepo ? countPct(r.ticketed, r.actionable)
+    get: (r) => (S.ticketsByRepo ? countPct(r.ticketed, r.total)
       : '<span class="unknown" title="Jira is not configured, so ticket state is unknown">?</span>'),
-    help: "Actionable findings with an open ticket. \"?\" when Jira is not configured, which is not the same as nothing being tracked." },
+    help: "Findings with an open ticket. \"?\" when Jira is not configured, which is not the same as nothing being tracked." },
 ];
 
 // drilldown renders a count as a link that applies the filters behind it.
@@ -294,7 +289,8 @@ export function renderBreakdown(owners) {
     return acc;
   }, {});
 
-  for (const [cls, teams] of [...byClass].sort((a, b) => sum(b[1], "actionable") - sum(a[1], "actionable"))) {
+  // Rank by the population shown in Findings, not by a hidden policy subset.
+  for (const [cls, teams] of [...byClass].sort((a, b) => sum(b[1], "total") - sum(a[1], "total"))) {
     rows.push({
       label: esc(cls), key: cls, estate, estateKEV, team: false,
       cves: sumCounts(teams), cvesFrom: sum(teams, "cves_from"),
@@ -303,7 +299,7 @@ export function renderBreakdown(owners) {
       // a copy of the class row.
       children: teams.length > 1 ? teams.length : 0,
       total: sum(teams, "total"), unassessed: sum(teams, "unassessed"),
-      actionable: sum(teams, "actionable"), direct: sum(teams, "direct"),
+      direct: sum(teams, "direct"),
       managed: sum(teams, "managed"), fixable: sum(teams, "fixable"),
       ticketed: sum(teams, "ticketed"),
       urgent: sum(teams, "urgent"), kev: sum(teams, "known_exploited"),
@@ -313,11 +309,11 @@ export function renderBreakdown(owners) {
     // Only break a class down when there is more than one team in it; a single
     // team repeated under its own class is noise.
     if (teams.length < 2 || !expandedClasses.has(cls)) continue;
-    for (const o of [...teams].sort((a, b) => b.actionable - a.actionable)) {
+    for (const o of [...teams].sort((a, b) => b.total - a.total)) {
       rows.push({
         label: esc(o.team || "(unattributed)"), key: cls, estate, estateKEV, team: true,
         cves: o.cves, cvesFrom: o.cves_from,
-        total: o.total, unassessed: o.unassessed, actionable: o.actionable,
+        total: o.total, unassessed: o.unassessed,
         direct: o.direct, managed: o.managed, fixable: o.fixable, ticketed: o.ticketed,
         urgent: o.urgent, kev: o.known_exploited,
         eol: o.end_of_life,
@@ -409,10 +405,16 @@ export function applyDrilldown(data, onApply) {
   // agree or the numbers will not match what it lands on.
   const sup = /** @type {any} */ ($("#showSuppressed"));
   if (sup) sup.checked = false;
-  // Actionable-only would hide findings the count included: these counts are of
-  // everything in the row, urgent or exploited whether or not policy marked it.
-  const act = /** @type {any} */ ($("#onlyActionable"));
-  if (act && data.urgency) act.checked = false;
+  // The breakdown counts findings regardless of whether they have a fix.
+  const fixable = /** @type {any} */ ($("#onlyFixable"));
+  if (fixable) fixable.checked = false;
+
+  // A breakdown count ignores all queue filters, and its values may not have been
+  // offered while those filters were active. Rebuild the facets before selecting.
+  for (const facet of FACETS) select(facet.id, []);
+  const search = /** @type {HTMLInputElement} */ ($("#search"));
+  if (search) search.value = "";
+  if (S.queueRows.length) populate(S.queueRows, filterState());
 
   const missed = [];
   if (!set("#classFilter", data.class || "")) missed.push("class");
@@ -433,10 +435,11 @@ export function initTable(onDrill) {
       // Stopped, or the row's own expand handler fires too and collapses the class
       // the reader just drilled into.
       e.stopPropagation();
-      return applyDrilldown(drill.dataset ? {
+      const data = drill.dataset ? {
         class: drill.dataset.drillClass, team: drill.dataset.drillTeam,
         urgency: drill.dataset.drillUrgency, signal: drill.dataset.drillSignal,
-      } : {}, onDrill);
+      } : {};
+      return onDrill(data);
     }
     if (e.target.closest("th.sev-toggle")) return toggleSeverityColumns();
     const row = e.target.closest("tr.expandable");

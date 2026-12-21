@@ -34,13 +34,10 @@ export function grouped() {
   return !el || el.checked;
 }
 
-// loadFindings fetches the queue. The two toggles that reach the server are here rather
-// than in the filter model: "actionable only" and "include suppressed" change which
-// findings the API returns at all, so they are a different question from narrowing what
-// came back.
+// Only "include suppressed" changes which findings the API returns; the other
+// controls narrow the returned population locally.
 export async function loadFindings() {
   const params = new URLSearchParams();
-  if ($("#onlyActionable").checked) params.set("actionable", "true");
   if ($("#showSuppressed").checked) params.set("suppressed", "true");
   // Without the per-CVE arrays, which are 97% of this payload and none of what the
   // queue draws. The CVE view and the detail panels load them on demand; see vulns.js.
@@ -128,9 +125,12 @@ function showVulnWait(state, table) {
 // total when filtering is actually narrowing it.
 function countText(prefix, shown) {
   const all = S.queueRows.length;
-  return shown === all
+  const st = filterState();
+  const hidden = st.fixable ? apply(S.queueRows, st, "fixable").length - S.filtered.length : 0;
+  const count = shown === all
     ? `${prefix} ${shown} findings`
     : `${prefix} ${shown} of ${all} findings`;
+  return hidden > 0 ? `${count} · ${hidden} finding${hidden === 1 ? "" : "s"} without a fix hidden` : count;
 }
 
 // populateOwnerFilters refreshes the dropdowns against the current control state. Kept as

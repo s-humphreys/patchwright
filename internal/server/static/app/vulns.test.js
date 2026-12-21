@@ -11,7 +11,7 @@ const dom = new JSDOM('<!doctype html><html><body>' +
   '<table id="cves"><thead><tr></tr></thead><tbody></tbody></table>' +
   '<aside id="detail" hidden></aside>' +
   '<span id="queueCount"></span>' +
-  '<input id="onlyActionable" type="checkbox"><input id="showSuppressed" type="checkbox">' +
+  '<input id="showSuppressed" type="checkbox">' +
   '</body></html>', { url: 'http://x/' });
 globalThis.document = dom.window.document;
 globalThis.window = dom.window;

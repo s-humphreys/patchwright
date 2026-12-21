@@ -272,9 +272,9 @@ an image nobody assessed has not cleared it, it had nothing to match on.
 `policy_report` says what your rules decided. `exploitability_report` says what is
 actually being exploited and how much of it you can move on today.
 
-**The unit is work items, grouped by service, over actionable findings** — the same
-number the queue page shows. Filter it to the `kev` signal and it reports 34 items;
-tick "has a fix" and it reports 20. The tool computes that from the same findings, the
+**The unit is work items, grouped by service, over non-suppressed findings**. For
+example, filter the queue to `kev` and it reports 20 items with the default "has a fix"
+tick; untick it and it reports 34. The tool computes that from the same findings, the
 same filters and the same grouping code, so:
 
 ```
@@ -310,8 +310,7 @@ with queue length.
 Everything else is a floor: per-CVE detail exists only for scanned deployments, so the
 unscanned remainder could hold exploited CVEs nobody looked for. With no exploit source
 configured every figure is zero because nothing was asked, and the report says outright
-not to report them. Non-actionable and suppressed findings are excluded, and both
-exclusions are stated.
+not to report them. Suppressed findings are excluded, and the exclusion is stated.
 
 Served at `GET /api/v1/exploitability` too, with `?epss_threshold=`.
 

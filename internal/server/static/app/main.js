@@ -9,7 +9,7 @@ import { initTabs, show } from './tabs.js';
 import { wireFacets } from './filters.js';
 import { applyOwnerFilters, loadFindings, renderCurrentView } from './queue.js';
 import { S } from './state.js';
-import { initTable, renderBreakdown } from './table.js';
+import { applyDrilldown, initTable, renderBreakdown } from './table.js';
 import { $, get, hasAssessment } from './util.js';
 
 // Whether the shareable filter state has been applied. Once only: a later poll must
@@ -40,6 +40,14 @@ export async function loadAll() {
     }
     renderCoverage(summary.summary);
     renderDataAge(summary.summary);
+    if (!restored) {
+      // The server population and the facets both depend on checkbox state.
+      const checks = initialQuery();
+      for (const key of [...checks.keys()]) {
+        if (!["fixable", "grouped", "suppressed"].includes(key)) checks.delete(key);
+      }
+      readURL(checks);
+    }
     // Findings first: they carry whether Jira was consulted, which the breakdown
     // needs in order to distinguish "no tickets" from "not asked".
     await loadFindings();
@@ -110,9 +118,21 @@ export function init() {
   // Drilling into a breakdown count lands on the queue with the filters applied: the
   // question after "how many" is always "which ones", and the tab has to follow or the
   // reader applies a filter to a table they cannot see.
-  initTable(() => {
+  initTable(async (data) => {
     show("queue");
-    applyOwnerFilters();
+    // The suppressed API population is separate, so reload before selecting facets.
+    if ($("#showSuppressed").checked) {
+      $("#showSuppressed").checked = false;
+      try {
+        await loadFindings();
+      } catch (e) {
+        $("#showSuppressed").checked = true;
+        $("#freshness").textContent = `error: ${e.message}`;
+        $("#freshness").className = "meta err";
+        return;
+      }
+    }
+    applyDrilldown(data, applyOwnerFilters);
   });
   initDetail();
   initCVEDetail(cveGroup);
@@ -124,7 +144,6 @@ export function init() {
   initTabs(() => renderCurrentView());
   initConfig();
   $("#groupRows").addEventListener("change", applyOwnerFilters);
-  $("#onlyActionable").addEventListener("change", loadFindings);
   $("#showSuppressed").addEventListener("change", loadFindings);
   // Every facet through one wiring: they are multi-select now, so "which control
   // changed" no longer decides anything - each change re-filters and repopulates the

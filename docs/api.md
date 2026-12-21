@@ -15,7 +15,7 @@ Full reference: [`docs/api/openapi.yaml`](api/openapi.yaml), browsable at
 |---|---|
 | `GET /` | Status page: coverage, per-class and per-team breakdown, the queue, ticket state |
 | `GET /analytics` | How the queue has moved (with a [history store](history.md)), then what to fix first: the rebuilds that clear the most, and what nobody is acting on |
-| `GET /api/v1/findings` | Findings, filterable by `owner_class`, `team`, `priority`, `actionable`, `live`, `upgradable`, `known_exploited`, `suppressed`, `provider_assessed`, `remediation_checked`, `upgrade_resolved` |
+| `GET /api/v1/findings` | Findings, filterable by `owner_class`, `team`, `priority`, `live`, `upgradable`, `known_exploited`, `suppressed`, `provider_assessed`, `remediation_checked`, `upgrade_resolved` |
 | `GET /api/v1/finding?image=<ref>` | One image's finding |
 | `GET /api/v1/owners` | Per-team triage: where the fix goes, how much is ticketed, and how much of it is the sharp end (`urgent`, `known_exploited`, `end_of_life`) |
 | `GET /api/v1/summary` | Fleet headline, coverage counts, `unassessed_reasons` and `fallback_failures` |
@@ -32,6 +32,10 @@ Full reference: [`docs/api/openapi.yaml`](api/openapi.yaml), browsable at
 | `POST /mcp` | [MCP tools](mcp.md) an LLM client can call, over the same cached assessment |
 | `GET /metrics` | [Prometheus metrics](metrics.md) |
 | `GET /healthz`, `GET /readyz` | Health; ready once an assessment is served: one this process ran, or, with a [history store](history.md#restarts-serve-the-last-assessment), the last one stored |
+
+The findings endpoint no longer filters on `actionable`. Consumers needing that
+subset must filter the unchanged `actionable` response field themselves. The queue
+CSV calls the same verdict `policy_matched`.
 
 ## Authentication
 

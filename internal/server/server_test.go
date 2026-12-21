@@ -81,12 +81,12 @@ func TestFindingsFilters(t *testing.T) {
 	h := newTestServer(t)
 
 	cases := map[string]int{
-		"/api/v1/findings?actionable=true":                         2,
+		"/api/v1/findings?actionable=true":                         3, // removed filter is ignored
 		"/api/v1/findings?owner_class=platform":                    1,
 		"/api/v1/findings?team=orders":                             2,
-		"/api/v1/findings?actionable=false":                        1, // non-suppressed, non-actionable
+		"/api/v1/findings?actionable=false":                        3,
 		"/api/v1/findings?suppressed=true":                         1, // opt into suppressed
-		"/api/v1/findings?owner_class=engineering&actionable=true": 1,
+		"/api/v1/findings?owner_class=engineering&actionable=true": 2,
 	}
 	for path, want := range cases {
 		var resp struct {
@@ -803,17 +803,20 @@ func TestOwnersReportFixSplitAndTicketing(t *testing.T) {
 	if o.Ticketed != 1 {
 		t.Errorf("ticketed = %d, want 1", o.Ticketed)
 	}
-	// The splits describe the actionable subset, so neither may exceed it.
-	if o.Direct+o.Managed > o.Actionable || o.Ticketed > o.Actionable {
-		t.Errorf("splits exceed actionable: %+v", o)
+	// The splits describe the whole row, so neither may exceed it.
+	if o.Direct+o.Managed > o.Total || o.Ticketed > o.Total {
+		t.Errorf("splits exceed total: %+v", o)
 	}
 }
 
-// Non-actionable findings must not inflate a team's fix split: the breakdown reads
-// as "of the work you have", not "of everything you own".
-func TestOwnerFixSplitCountsOnlyActionableFindings(t *testing.T) {
+// The breakdown shares include all non-suppressed findings, regardless of verdict.
+func TestOwnerFixSplitCountsEveryFinding(t *testing.T) {
 	quiet := assessedFinding("acr.io/quiet:1", "platform", "team", false)
-	s := New(stubAssessor{findings: []model.Finding{quiet}})
+	quiet.Vulns = []model.Vulnerability{{Severity: model.SeverityCritical, FixAvailable: true}}
+	s := New(stubAssessor{findings: []model.Finding{quiet}}).
+		WithTickets(stubTickets{byImage: map[string][]ticket.Existing{
+			"quiet": {{Key: "PROJ-1", Status: "To Do"}},
+		}}, "https://example.atlassian.net")
 	s.Refresh(context.Background())
 
 	rec := httptest.NewRecorder()
@@ -822,8 +825,8 @@ func TestOwnerFixSplitCountsOnlyActionableFindings(t *testing.T) {
 		Owners []ownerStats `json:"owners"`
 	}
 	decodeInto(t, rec, &body)
-	if o := body.Owners[0]; o.Direct != 0 || o.Managed != 0 || o.Ticketed != 0 {
-		t.Errorf("a non-actionable finding contributed to the split: %+v", o)
+	if o := body.Owners[0]; o.Total != 1 || o.Actionable != 0 || o.Direct != 1 || o.Managed != 0 || o.Fixable != 1 || o.Ticketed != 1 {
+		t.Errorf("non-actionable finding not counted in the split: %+v", o)
 	}
 }
 

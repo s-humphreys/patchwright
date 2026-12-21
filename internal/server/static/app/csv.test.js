@@ -52,6 +52,9 @@ test('the findings export carries what somebody would filter on', async () => {
     assert.ok(header.includes(col), `missing column ${col}`);
   }
   assert.ok(!header.split(',').includes('exposure'), 'internet exposure was removed from the export');
+  const columns = header.split(',');
+  assert.equal(columns.includes('actionable'), false);
+  assert.equal(row.split(',')[columns.indexOf('policy_matched')], 'true');
   assert.ok(row.includes('orders-api'));
   assert.ok(row.includes('0.61'), 'the EPSS score should be exported, not just rendered');
   assert.ok(row.includes('0.98'), 'and its percentile, which is what was asked for by name');

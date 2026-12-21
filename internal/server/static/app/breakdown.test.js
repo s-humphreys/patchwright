@@ -14,7 +14,6 @@ const dom = new JSDOM('<!doctype html><html><body>' +
   '<details class="ms" id="urgencyFilter"><summary></summary><div class="ms-menu"></div></details>' +
   '<details class="ms" id="signalFilter"><summary></summary><div class="ms-menu"></div></details>' +
   '<details class="ms" id="fixFilter"><summary></summary><div class="ms-menu"></div></details>' +
-  '<input type="checkbox" id="onlyActionable" checked>' +
   '<input type="checkbox" id="onlyFixable">' +
   '<input type="checkbox" id="showSuppressed">' +
   '<input type="checkbox" id="groupRows" checked>' +
@@ -78,20 +77,25 @@ test('drilling in applies filters the reader can see', () => {
 
 test('drilling in agrees with what the counts were drawn from', () => {
   // The breakdown excludes suppressed findings, so the queue it lands on must too, or
-  // the list will not match the number that was clicked. And an urgency drilldown has
-  // to clear "actionable only", because these counts are of everything in the row.
+  // the list will not match the number that was clicked. Every drilldown must clear
+  // the fix filter because these counts include findings without a fix.
   const sup = document.querySelector('#showSuppressed');
-  const act = document.querySelector('#onlyActionable');
+  const fix = document.querySelector('#onlyFixable');
   sup.checked = true;
-  act.checked = true;
+  fix.checked = true;
   const urg = document.querySelector('#urgencyFilter');
   urg.querySelector('.ms-menu').innerHTML =
     '<label class="ms-opt"><input type="checkbox" value="urgent"></label>';
 
   applyDrilldown({ team: '', urgency: 'urgent' }, null);
   assert.equal(sup.checked, false, 'suppressed findings are not in the counts');
-  assert.equal(act.checked, false, 'the count includes findings policy did not mark actionable');
+  assert.equal(fix.checked, false, 'the count includes findings without a fix');
   assert.equal(urg.querySelector('input[value=urgent]').checked, true);
+  for (const data of [{ signal: 'kev' }, { signal: 'end-of-life' }]) {
+    fix.checked = true;
+    applyDrilldown(data, null);
+    assert.equal(fix.checked, false);
+  }
 });
 
 test('a filter value that does not exist is reported, not silently ignored', () => {
@@ -101,6 +105,24 @@ test('a filter value that does not exist is reported, not silently ignored', () 
   sig.querySelector('.ms-menu').innerHTML = ''; // kev not present in this data
   const missed = applyDrilldown({ signal: 'kev' }, null);
   assert.ok(missed.includes('signal'), `expected signal to be reported as missed, got ${missed}`);
+});
+
+test('a drilldown restores facet values hidden by the fix filter', async () => {
+  const { S } = await import('./state.js');
+  S.queueRows = [{ image: 'reg/stuck:1', repository: 'stuck',
+    owner: { class: 'engineering', team: 'orders' }, priority: 'urgent', signals: ['kev'],
+    remediation_checked: true, upgrade: { resolved: true, available: false } }];
+  document.querySelector('#onlyFixable').checked = true;
+  document.querySelector('#search').value = 'other';
+  document.querySelector('#teamFilter .ms-menu').innerHTML = '';
+  document.querySelector('#signalFilter .ms-menu').innerHTML = '';
+  const missed = applyDrilldown({ team: 'orders', signal: 'kev' }, null);
+  assert.deepEqual(missed, []);
+  assert.equal(document.querySelector('#teamFilter input[value=orders]').checked, true);
+  assert.equal(document.querySelector('#signalFilter input[value=kev]').checked, true);
+  assert.equal(document.querySelector('#search').value, '');
+  document.querySelector('#onlyFixable').checked = false;
+  S.queueRows = [];
 });
 
 test('clicking a count does not collapse the class it is in', () => {
@@ -118,6 +140,7 @@ test('the urgency filter narrows the queue and orders worst first', async () => 
   // "urgent" and the first thing a reader reaches for is the wrong one.
   const { populateOwnerFilters } = await import('./queue.js');
   const { S } = await import('./state.js');
+  for (const el of document.querySelectorAll('.ms input[type=checkbox]')) el.checked = false;
   const f = (priority) => ({
     image: `reg/${priority}:1`, repository: priority, owner: { class: 'engineering', team: 'orders' },
     priority, counts: {}, signals: [], provider_assessed: true,
@@ -161,18 +184,23 @@ test('KEV is a share of the estate, not of the row', async () => {
   assert.match(kevCol.help, /of every KEV finding in the estate, not of this row/);
 });
 
-test('the actionable count stays visible after losing its column', async () => {
-  // It is the denominator of four columns to the right. A share whose denominator is
-  // nowhere on screen is what produced "104%" in the first place.
-  renderBreakdown([owner({ team: 'ics', total: 100, actionable: 90 })]);
+test('fix and ticket shares use the row total', async () => {
+  const { S } = await import('./state.js');
+  S.ticketsByRepo = {};
+  renderBreakdown([owner({ team: 'ics', total: 100, actionable: 4, direct: 30,
+    managed: 20, fixable: 40, ticketed: 50 })]);
   const cols = breakdownColumns().map((c) => c.label);
   assert.equal(cols.includes('Actionable'), false, 'the standalone column should be gone');
   for (const dependent of ['Direct', 'Managed', 'Fixable', 'Ticketed']) {
     assert.ok(cols.includes(dependent), `${dependent} column missing`);
   }
   const findings = document.querySelectorAll('#breakdown tbody tr td')[cols.indexOf('Findings')];
-  assert.match(findings.textContent.replace(/\s+/g, ' '), /90 actionable/,
-    'the denominator for the columns to the right must still be readable');
+  assert.match(findings.textContent, /100/);
+  assert.doesNotMatch(findings.textContent, /actionable/i);
+  const cells = document.querySelectorAll('#breakdown tbody tr td');
+  for (const [label, pct] of [['Direct', '30%'], ['Managed', '20%'], ['Fixable', '40%'], ['Ticketed', '50%']]) {
+    assert.match(cells[cols.indexOf(label)].textContent, new RegExp(pct));
+  }
 });
 
 test('EPSS reads as a probability, and a small one is not rounded to nothing', async () => {

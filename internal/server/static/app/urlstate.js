@@ -27,8 +27,7 @@ const CONTROLS = [
   { id: '#signalFilter', param: 'signal', kind: 'facet' },
   { id: '#urgencyFilter', param: 'urgency', kind: 'facet' },
   { id: '#search', param: 'q', kind: 'value' },
-  { id: '#onlyFixable', param: 'fixable', kind: 'check', dflt: false },
-  { id: '#onlyActionable', param: 'actionable', kind: 'check', dflt: true },
+  { id: '#onlyFixable', param: 'fixable', kind: 'check', dflt: true },
   { id: '#showSuppressed', param: 'suppressed', kind: 'check', dflt: false },
   { id: '#groupRows', param: 'grouped', kind: 'check', dflt: true },
 ];
@@ -52,6 +51,8 @@ export function initialQuery() {
  */
 export function writeURL() {
   const params = new URLSearchParams(location.search);
+  // Old links may still carry the removed filter.
+  params.delete('actionable');
   for (const c of CONTROLS) {
     const el = /** @type {HTMLInputElement} */ ($(c.id));
     if (!el) continue;

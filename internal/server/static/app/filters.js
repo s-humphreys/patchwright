@@ -155,7 +155,7 @@ export function matches(f, st, except) {
     const have = facet.values(f);
     if (!want.some((w) => have.includes(w))) return false;
   }
-  if (except !== "fix" && st.fixable && !["direct", "managed"].includes(fixPath(f))) {
+  if (except !== "fix" && except !== "fixable" && st.fixable && !["direct", "managed"].includes(fixPath(f))) {
     return false;
   }
   if (except !== "q" && st.q && !haystack(f).includes(st.q)) return false;

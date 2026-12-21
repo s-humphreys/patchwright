@@ -118,7 +118,6 @@ paths:
         - { name: team, in: query, schema: { type: string } }
         - { name: repository, in: query, schema: { type: string }, description: "Bare repository, e.g. storefront" }
         - { name: priority, in: query, schema: { type: string, enum: [urgent, high, medium, low] } }
-        - { name: actionable, in: query, schema: { type: boolean } }
         - { name: live, in: query, schema: { type: boolean } }
         - { name: upgradable, in: query, schema: { type: boolean } }
         - { name: known_exploited, in: query, schema: { type: boolean } }
@@ -570,9 +569,9 @@ paths:
         be moved on today. Broken down per team alongside each team's urgent count,
         with the worst CVEs named.
 
-        The headline unit is **work items over actionable findings**, grouped by
-        service — the same numbers the queue page shows at
-        `?signal=kev&fixable=true`, from the same findings, filters and grouping code.
+        The headline unit is **work items over non-suppressed findings**, grouped by
+        service. `items` matches the queue with `?signal=kev&fixable=false`;
+        `items_with_fix` matches the default fix filter, from the same findings and grouping code.
         A tool that reported a different figure for the same question than the page a
         team already uses would be worse than one that stayed quiet.
 
@@ -1209,13 +1208,13 @@ components:
           type: integer
           description: >-
             Work items - one service and one upgrade target - grouped exactly as the
-            queue page groups them with "group by service" ticked. This is the headline
-            unit: it is what there is to do.
+            queue page groups them with "group by service" ticked and "has a fix"
+            unticked. This is the headline unit: it is what there is to do.
         items_with_fix:
           type: integer
           description: |
-            Those with a resolved, available upgrade to move to: the queue's "has a fix"
-            tick.
+            Those with a resolved, available upgrade to move to: the queue's default
+            "has a fix" tick.
 
             NOT the same as a CVE having a published fixed version, which is
             `cves.kev_fixable`. An image can carry a patched CVE and still have nowhere
@@ -2307,9 +2306,8 @@ components:
         fixable:
           type: integer
           description: >-
-            ACTIONABLE findings with a fix-available critical. Scoped to actionable
-            because it is reported as a share of `actionable`, and a counter meant to be
-            divided by another has to be drawn from the same set.
+            Non-suppressed findings with a fix-available critical, over the same
+            population as `total`.
         upgradable:
           type: integer
           description: >-
@@ -2317,9 +2315,9 @@ components:
             "actionable" here describes the upgrade, not the finding. Not a share of
             anything, and must not be divided by `actionable`.
         unassessed: { type: integer }
-        direct: { type: integer, description: Actionable findings fixable on the image. }
-        managed: { type: integer, description: Actionable findings a chart or operator owns. }
-        ticketed: { type: integer }
+        direct: { type: integer, description: Non-suppressed findings fixable on the image. }
+        managed: { type: integer, description: Non-suppressed findings a chart or operator owns. }
+        ticketed: { type: integer, description: Non-suppressed findings with an open ticket. }
         urgent:
           type: integer
           description: >-

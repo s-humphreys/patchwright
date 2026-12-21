@@ -138,7 +138,7 @@ function directionPanel(h) {
   return `<section class="panel"><h3>Direction</h3>
     <div class="dr"><dt>Risk score, sum of open work items</dt><dd><strong>${fmt(Math.round(last.risk?.sum || 0))}</strong> ${verdict}</dd></div>
     ${points.length > 1 ? `<div class="chart-slot" data-chart="direction"></div>` : ""}
-    <table class="mini"><thead><tr><th>Period</th><th title="Open work items at the last assessment of the period">Open items</th><th>Risk sum</th><th>Urgent</th><th title="Open items carrying a known-exploited CVE">KEV items</th><th>Actionable findings</th><th title="Assessments in the period">Runs</th></tr></thead>
+    <table class="mini"><thead><tr><th>Period</th><th title="Open work items at the last assessment of the period">Open items</th><th>Risk sum</th><th>Urgent</th><th title="Open items carrying a known-exploited CVE">KEV items</th><th>Policy marked for action</th><th title="Assessments in the period">Runs</th></tr></thead>
     <tbody>${rows}</tbody></table>
   </section>`;
 }

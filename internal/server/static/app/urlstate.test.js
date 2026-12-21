@@ -18,8 +18,7 @@ const dom = new JSDOM(`<!doctype html><html><body>
   <details class="ms" id="fixFilter"><summary></summary><div class="ms-menu"></div></details>
   <details class="ms" id="signalFilter"><summary></summary><div class="ms-menu"></div></details>
   <input id="search">
-  <input type="checkbox" id="onlyFixable">
-  <input type="checkbox" id="onlyActionable" checked>
+  <input type="checkbox" id="onlyFixable" checked>
   <input type="checkbox" id="showSuppressed">
   <input type="checkbox" id="groupRows" checked>
 </body></html>`, { url });
@@ -69,4 +68,26 @@ test('clearing a control removes its parameter rather than leaving a stale one',
   const now = new URLSearchParams(location.search);
   assert.equal(now.has('q'), false);
   assert.equal(now.get('service'), 'storefront');
+});
+
+test('fix filter defaults on and can be disabled in a shared link', () => {
+  const el = document.querySelector('#onlyFixable');
+  el.checked = true;
+  readURL(new URLSearchParams());
+  assert.equal(el.checked, true);
+  readURL(new URLSearchParams('fixable=false'));
+  assert.equal(el.checked, false);
+  writeURL();
+  assert.equal(new URLSearchParams(location.search).get('fixable'), 'false');
+  el.checked = true;
+  writeURL();
+  assert.equal(new URLSearchParams(location.search).has('fixable'), false);
+});
+
+test('writing a link removes the obsolete filter but retains other parameters', () => {
+  history.replaceState(null, '', '?actionable=false&view=cves');
+  writeURL();
+  const params = new URLSearchParams(location.search);
+  assert.equal(params.has('actionable'), false);
+  assert.equal(params.get('view'), 'cves');
 });

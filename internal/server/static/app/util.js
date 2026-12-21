@@ -113,3 +113,7 @@ export function utcDay(d, year = true) {
   if (Number.isNaN(d.getTime())) return "";
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${year ? ` ${d.getUTCFullYear()}` : ""}`;
 }
+// Policy reasons use the API's rule kind; translate that wording for the page.
+export function policyReason(reason) {
+  return (reason || "").replace(/^matched actionable rule\b/, "matched policy rule");
+}

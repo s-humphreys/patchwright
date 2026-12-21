@@ -109,7 +109,7 @@ func TestCountersThatAreReportedAsSharesStayWithinTheirDenominator(t *testing.T)
 		if row.Actionable > row.Total {
 			t.Errorf("%s: actionable %d > total %d", row.Team, row.Actionable, row.Total)
 		}
-		// Every counter the breakdown renders as a share of Actionable.
+		// Every counter the breakdown renders as a share of Total.
 		for _, c := range []struct {
 			name string
 			n    int
@@ -119,14 +119,14 @@ func TestCountersThatAreReportedAsSharesStayWithinTheirDenominator(t *testing.T)
 			{"managed", row.Managed},
 			{"ticketed", row.Ticketed},
 		} {
-			if c.n > row.Actionable {
-				t.Errorf("%s: %s %d exceeds actionable %d, which renders as a percentage over 100",
-					row.Team, c.name, c.n, row.Actionable)
+			if c.n > row.Total {
+				t.Errorf("%s: %s %d exceeds total %d, which renders as a percentage over 100",
+					row.Team, c.name, c.n, row.Total)
 			}
 		}
-		if row.Direct+row.Managed > row.Actionable {
-			t.Errorf("%s: direct+managed %d exceeds actionable %d",
-				row.Team, row.Direct+row.Managed, row.Actionable)
+		if row.Direct+row.Managed > row.Total {
+			t.Errorf("%s: direct+managed %d exceeds total %d",
+				row.Team, row.Direct+row.Managed, row.Total)
 		}
 	}
 }

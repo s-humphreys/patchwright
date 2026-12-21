@@ -189,7 +189,8 @@ func register(s *sdk.Server, src Source) {
 		Name: "exploitability_report",
 		Description: "How much of what the estate carries is being exploited, and how much can be " +
 			"moved on today. Counted in WORK ITEMS grouped by service - the same unit and the same " +
-			"numbers as the queue page filtered to the kev signal - with a per-team breakdown " +
+			"numbers as the queue page filtered to the kev signal: items with the fix filter " +
+			"unticked, items_with_fix with it ticked by default - with a per-team breakdown " +
 			"alongside each team's urgent count, and the worst CVEs named. Use this for \"how many " +
 			"KEVs do we have\", \"what share of them can we fix\", or any per-team breakdown of " +
 			"exploitation. \"Has a fix\" means an upgrade to move to, NOT a published patch; the " +
