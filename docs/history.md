@@ -270,8 +270,10 @@ leaving while an item stays open are a `changed` event.
 Each assessment also records the estate: severity totals over all unsuppressed
 findings and over the actionable ones, distinct CVE, KEV and high-EPSS counts, the
 risk score sum, median, p90 and maximum of the work items (and the same per class and
-per team), the status page's headline summary as it stood, and the full work-item
-list. The last two are deliberately more than the report reads today. Storage is
+per team), the status page's headline summary as it stood, and the work-item list
+without each item's CVEs (those are on the item's events, and stored per run they
+were nearly all of the database). The last two are deliberately more than the report
+reads today. Storage is
 cheap and the record cannot be backfilled, so anything the page can say now can be
 asked about historically, and a question nobody has thought of yet can be answered by
 re-deriving from the items rather than from the events.

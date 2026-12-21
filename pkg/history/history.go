@@ -1079,9 +1079,13 @@ type Assessment struct {
 	// Summary is the server's headline summary for the run, stored as given so any
 	// aggregate the status page shows today can be asked about historically.
 	Summary any `json:"summary,omitempty"`
-	// Items is the full work-item list for the run. Not returned by Assessments,
-	// which would be heavy; it is stored so a question nobody has asked yet can be
-	// answered by re-deriving from the items rather than from the events.
+	// Items is the run's work-item list, without each item's CVEs. Not returned by
+	// Assessments, which would be heavy; it is stored so a question nobody has asked
+	// yet can be answered by re-deriving from the items rather than from the events.
+	// The CVEs are left out because they were 99% of the bytes: around a thousand per
+	// item, rewritten every run, which grew the shared database by over a gigabyte a
+	// week. Which CVEs an item carried is already on its opened, changed and
+	// reassigned events, since a change to the set is always a changed event.
 	Items []Snapshot `json:"items,omitempty"`
 }
 
@@ -1132,6 +1136,20 @@ func percentile(sorted []float64, p float64) float64 {
 	return sorted[idx]
 }
 
+// withoutCVEs copies items with their CVE lists dropped. A copy, because the caller
+// still diffs the originals and those need their CVEs.
+func withoutCVEs(items []Snapshot) []Snapshot {
+	if items == nil {
+		return nil
+	}
+	out := make([]Snapshot, len(items))
+	for i, it := range items {
+		it.CVEs = nil
+		out[i] = it
+	}
+	return out
+}
+
 // Summarise builds an Assessment row from an assessment's findings and items.
 // summary is the server's headline view, stored as given.
 func Summarise(started, finished time.Time, views []sink.FindingView, items []Snapshot, summary any) Assessment {
@@ -1139,7 +1157,7 @@ func Summarise(started, finished time.Time, views []sink.FindingView, items []Sn
 		StartedAt: started, FinishedAt: finished,
 		Risk: Risk(items), ByClass: map[string]RiskStats{}, ByTeam: map[string]RiskStats{},
 		Counts: map[string]int{}, ActionableCounts: map[string]int{},
-		Summary: summary, Items: items,
+		Summary: summary, Items: withoutCVEs(items),
 	}
 	cves, kev, epss := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, v := range views {

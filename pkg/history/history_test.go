@@ -111,6 +111,34 @@ func TestSummariseCountsTheEstate(t *testing.T) {
 	}
 }
 
+// The stored item list leaves out CVEs, which were nearly all of its size; the
+// caller's items keep them, because the diff that follows reads them.
+func TestSummariseStoresItemsWithoutCVEs(t *testing.T) {
+	a := view("acr.io/app:1", "eng", "orders", "high")
+	items := Snapshots([]sink.FindingView{a}, nil)
+	if len(items) != 1 || len(items[0].CVEs) == 0 {
+		t.Fatalf("fixture should carry CVEs: %+v", items)
+	}
+	got := Summarise(t0, t0.Add(time.Minute), []sink.FindingView{a}, items, nil)
+	if len(got.Items) != 1 {
+		t.Fatalf("items = %+v", got.Items)
+	}
+	if got.Items[0].CVEs != nil {
+		t.Errorf("stored item carries %d CVEs, want none", len(got.Items[0].CVEs))
+	}
+	want := items[0]
+	want.CVEs = nil
+	if !reflect.DeepEqual(got.Items[0], want) {
+		t.Errorf("stored item lost more than its CVEs:\n got %+v\nwant %+v", got.Items[0], want)
+	}
+	if len(items[0].CVEs) == 0 {
+		t.Error("the caller's items lost their CVEs: the diff reads them")
+	}
+	if got.DistinctCVEs == 0 {
+		t.Error("distinct CVE count must still be taken from the findings")
+	}
+}
+
 func openState(id int64, s Snapshot, openedAt time.Time) State {
 	return State{ID: id, OpenedAt: openedAt, Opened: s, Current: s}
 }
